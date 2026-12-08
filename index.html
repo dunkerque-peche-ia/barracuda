@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAR'RACUDA — Gestion Clients, Invitations & Sondages</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/logo.jpg" alt="Logo BAR'RACUDA" style="width:52px; height:52px; border-radius:12px; object-fit:cover; border:2px solid var(--gold);" />
+      <div>
+        <h1>BAR'RACUDA <span style="font-weight:400; font-size:15px; color:#cbd5e1;">• Café - PMU</span></h1>
+        <p>678, rue Hubert Gallez - 59111 BOUCHAIN</p>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <a href="/client" target="_blank" class="btn btn-primary btn-sm">📱 Ouvrir l'App Client</a>
+      <div class="status-pill" id="baserowStatusPill" title="Cliquez pour configurer Baserow">
+        <span class="dot" id="baserowDot"></span>
+        <span id="baserowStatusText">Chargement...</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="dashboard">🏠 Accueil</button>
+    <button class="nav-tab" data-tab="events">🎉 Événements & Sondages</button>
+    <button class="nav-tab" data-tab="ticketing">🎟️ Billets & Fidélité</button>
+    <button class="nav-tab" data-tab="comms">📢 Push, SMS & Offres</button>
+    <button class="nav-tab" data-tab="community">🪑 Tables, Idées & Photos</button>
+    <button class="nav-tab" data-tab="clients">👥 Clients</button>
+    <button class="nav-tab" data-tab="settings">⚙️ Paramètres</button>
+  </nav>
+
+  <main class="container">
+    <div id="demoBanner" class="alert alert-warning" style="display:none;">
+      <strong>Mode local actif :</strong> Vos données sont actuellement enregistrées sur cet ordinateur.
+      Contactez <a href="https://www.dunkirkinformatique.fr/" target="_blank" rel="noopener" style="color:var(--gold-light); font-weight:700;">Dunkirk Informatique</a> si vous souhaitez activer la sauvegarde Cloud.
+    </div>
+
+    <!-- ACCUEIL -->
+    <section id="tab-dashboard" class="panel active">
+      <div class="grid-3">
+        <div class="stat-card">
+          <div class="stat-label">Clients enregistrés</div>
+          <div class="stat-value" id="statClients">0</div>
+          <div style="font-size:13px; color:var(--muted);" id="statOptIn">0 avec accord contact</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Événements & Sondages</div>
+          <div class="stat-value" id="statEvents">0</div>
+          <div style="font-size:13px; color:var(--muted);" id="statActiveEvents">0 actifs</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Réponses reçues</div>
+          <div class="stat-value" id="statResponses">0</div>
+          <div style="font-size:13px; color:var(--muted);">Participations & votes</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin-top:0; color:var(--gold-light);">Actions rapides</h2>
+          <p style="color:var(--muted); font-size:14px;">Tout ce dont vous avez besoin au quotidien :</p>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <button class="btn btn-primary" onclick="openClientModal()">➕ Enregistrer un nouveau client</button>
+            <button class="btn" onclick="openEventModal('Invitation')">🎉 Créer une invitation à un événement</button>
+            <button class="btn" onclick="openEventModal('Sondage')">📊 Créer un sondage d'intéressement</button>
+            <button class="btn" onclick="showBarQrCode()">📱 QR Code d'inscription client (pour le comptoir)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0; color:var(--gold-light);">Dernières réponses des clients</h2>
+          <div id="recentResponsesList" style="font-size:14px; color:var(--muted);">
+            Aucune réponse pour le moment.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EVENEMENTS & SONDAGES -->
+    <section id="tab-events" class="panel">
+      <div class="toolbar">
+        <div>
+          <h2 style="margin:0;">Invitations & Sondages</h2>
+          <p style="margin:2px 0 0; color:var(--muted); font-size:14px;">Créez vos événements et sondages, partagez-les et suivez les réponses.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="openEventModal('Invitation')">🎉 + Nouvelle invitation</button>
+          <button class="btn" onclick="openEventModal('Sondage')">📊 + Nouveau sondage</button>
+        </div>
+      </div>
+
+      <div id="eventsList"></div>
+    </section>
+
+    <!-- CLIENTS -->
+    <section id="tab-clients" class="panel">
+      <div class="toolbar">
+        <div>
+          <h2 style="margin:0;">Fichier Clients</h2>
+          <p style="margin:2px 0 0; color:var(--muted); font-size:14px;">Coordonnées des clients du BAR'RACUDA sauvegardées dans Baserow.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" onclick="showBarQrCode()">📱 QR Code comptoir</button>
+          <button class="btn btn-primary" onclick="openClientModal()">➕ Ajouter un client</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar" style="margin-bottom:12px;">
+          <input type="text" id="clientSearch" placeholder="🔍 Rechercher par nom, prénom, email ou téléphone..." style="max-width:420px;" oninput="renderClients()" />
+          <span style="color:var(--muted); font-size:13px;" id="clientsCountLabel">0 client(s)</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Email</th>
+                <th>Téléphone</th>
+                <th>Notes</th>
+                <th>Accord</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="clientsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- BILLETTERIE & FIDELITE -->
+    <section id="tab-ticketing" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin-top:0; color:var(--gold-light);">🎟️ Contrôle des billets (Entrées)</h2>
+          <p style="font-size:13px; color:var(--muted);">Saisissez ou scannez le code du billet client (ex: BR-A1B2C3) pour valider son entrée.</p>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="verifyTicketCode" placeholder="Code billet (ex: BR-XXXXXX)" style="text-transform:uppercase;" />
+            <button class="btn btn-primary" onclick="verifyTicket()">Valider</button>
+          </div>
+          <div id="verifyTicketResult" style="margin-top:10px;"></div>
+          <hr style="border-color:var(--border); margin:16px 0;" />
+          <h3 style="margin-top:0; font-size:15px;">Billets récents</h3>
+          <div id="adminTicketsList" style="max-height:280px; overflow-y:auto;"></div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0; color:var(--gold-light);">🎁 Carte de Fidélité Clients</h2>
+          <p style="font-size:13px; color:var(--muted);">Ajoutez un tampon lors du passage au bar ou validez une récompense.</p>
+          <input type="text" id="loyaltySearch" placeholder="🔍 Rechercher un client..." oninput="renderAdminLoyalty()" style="margin-bottom:10px;" />
+          <div id="adminLoyaltyList" style="max-height:360px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PUSH, SMS & OFFRES -->
+    <section id="tab-comms" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin-top:0; color:var(--gold-light);">🔔 Notification Push (Gratuite)</h2>
+          <p style="font-size:13px; color:var(--muted);">Envoyez une alerte instantanée sur les téléphones ayant installé l'app BAR'RACUDA.</p>
+          <div class="form-group">
+            <label>Titre de l'alerte *</label>
+            <input type="text" id="pushTitle" placeholder="Ex : Soirée improvisée ce soir !" />
+          </div>
+          <div class="form-group">
+            <label>Message *</label>
+            <textarea id="pushMessage" rows="3" placeholder="Ex : Happy Hour jusqu'à 21h et retransmission du match !"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="sendPushAlert()">🔔 Envoyer la notification</button>
+
+          <hr style="border-color:var(--border); margin:18px 0;" />
+          <h2 style="margin-top:0; color:var(--gold-light);">📱 Envoi rapide de SMS</h2>
+          <p style="font-size:13px; color:var(--muted);">Préparez un SMS groupé pour les clients sélectionnés (envoi gratuit via votre forfait téléphone).</p>
+          <div class="form-group">
+            <label>Message SMS</label>
+            <textarea id="smsMessage" rows="2" placeholder="BAR'RACUDA : Soirée spéciale ce vendredi dès 19h !"></textarea>
+          </div>
+          <div id="smsClientsCheckboxes" style="max-height:150px; overflow-y:auto; margin-bottom:10px; border:1px solid var(--border); padding:8px; border-radius:10px;"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="launchSmsApp()">📱 Ouvrir l'appli SMS</button>
+            <button class="btn" onclick="copySmsNumbers()">📋 Copier les numéros</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0; color:var(--gold-light);">🔥 Offres & Actualités du Bar</h2>
+          <div class="form-group">
+            <label>Titre de l'offre *</label>
+            <input type="text" id="offerTitle" placeholder="Ex : Planche apéro offerte aux membres" />
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="offerDesc" rows="2" placeholder="Détails de l'offre..."></textarea>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="form-group">
+              <label>Badge</label>
+              <input type="text" id="offerBadge" value="Membres" />
+            </div>
+            <div class="form-group">
+              <label>Valable jusqu'au</label>
+              <input type="date" id="offerValidUntil" />
+            </div>
+          </div>
+          <label class="checkbox-row" style="margin-bottom:10px;">
+            <input type="checkbox" id="offerMemberOnly" checked />
+            <span>Offre réservée aux membres inscrits</span>
+          </label>
+          <button class="btn btn-primary" onclick="createOffer()">➕ Publier l'offre</button>
+          <div id="adminOffersList" style="margin-top:14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABLES, IDEES & GALERIE -->
+    <section id="tab-community" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin-top:0; color:var(--gold-light);">🪑 Réservations de tables</h2>
+          <div id="adminReservationsList"></div>
+        </div>
+        <div class="card">
+          <h2 style="margin-top:0; color:var(--gold-light);">💡 Idées des clients</h2>
+          <div id="adminIdeasList"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <h2 style="margin-top:0; color:var(--gold-light);">📸 Galerie Photos des soirées</h2>
+        <div class="grid-3" style="gap:10px; align-items:end;">
+          <div class="form-group">
+            <label>Légende de la photo</label>
+            <input type="text" id="galleryTitle" placeholder="Ex : Soirée Karaoké de samedi" />
+          </div>
+          <div class="form-group">
+            <label>Choisir une photo (PC / Téléphone)</label>
+            <input type="file" id="galleryFile" accept="image/*" />
+          </div>
+          <div class="form-group">
+            <button class="btn btn-primary" onclick="uploadGalleryPhoto()">➕ Ajouter la photo</button>
+          </div>
+        </div>
+        <div id="adminGalleryList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px; margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- PARAMETRES -->
+    <section id="tab-settings" class="panel">
+      <div class="card" style="margin-bottom:16px;">
+        <h2 style="margin-top:0; color:var(--gold-light);">🗄️ Base de données Cloud sécurisée</h2>
+        <p style="font-size:14px; color:var(--muted); margin-bottom:10px;">
+          Vos fiches clients, événements, sondages et réponses sont sauvegardés automatiquement sur un serveur sécurisé géré par <a href="https://www.dunkirkinformatique.fr/" target="_blank" rel="noopener" style="color:var(--gold-light); font-weight:700;">Dunkirk Informatique</a>.
+        </p>
+        <div id="cloudDbStatusBadge" style="font-size:14px; font-weight:700; color:var(--success);">
+          ✅ Base de données Cloud connectée et opérationnelle
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0; color:var(--gold-light);">✉️ Envoi d'emails automatique (Optionnel)</h2>
+        <p style="font-size:14px; color:var(--muted);">
+          Vous pouvez envoyer vos invitations par WhatsApp/SMS/lien sans rien configurer, OU configurer un compte email SMTP (Gmail, Brevo, OVH...) pour envoyer des emails en masse en un clic.
+        </p>
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="cfgSmtpEnabled" />
+            <span>Activer l'envoi d'emails SMTP</span>
+          </label>
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Serveur SMTP (Host)</label>
+            <input type="text" id="cfgSmtpHost" placeholder="ex: smtp.gmail.com" />
+          </div>
+          <div class="form-group">
+            <label>Port</label>
+            <input type="number" id="cfgSmtpPort" placeholder="587" />
+          </div>
+          <div class="form-group">
+            <label>Email expéditeur</label>
+            <input type="email" id="cfgSmtpFromEmail" placeholder="barracuda@exemple.fr" />
+          </div>
+          <div class="form-group">
+            <label>Utilisateur SMTP</label>
+            <input type="text" id="cfgSmtpUser" placeholder="votre@email.fr" />
+          </div>
+          <div class="form-group">
+            <label>Mot de passe / Clé d'application</label>
+            <input type="password" id="cfgSmtpPass" placeholder="••••••••" />
+          </div>
+          <div class="form-group">
+            <label>URL publique (si hébergé en ligne)</label>
+            <input type="text" id="cfgPublicBaseUrl" placeholder="http://localhost:3456" />
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button class="btn btn-primary" onclick="saveSettings()">💾 Enregistrer</button>
+          <input type="email" id="testSmtpEmail" placeholder="Email de test..." style="max-width:240px;" />
+          <button class="btn" onclick="testSmtp()">📨 Envoyer un email test</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h2 style="margin-top:0; color:var(--gold-light);">🏪 Établissement, Avis Google & Carte de Fidélité</h2>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Téléphone du bar</label>
+            <input type="text" id="cfgBarPhone" placeholder="06 49 56 40 84" />
+          </div>
+          <div class="form-group">
+            <label>Lien direct Avis Google</label>
+            <input type="text" id="cfgGoogleReviewUrl" placeholder="https://g.page/r/..." />
+          </div>
+          <div class="form-group">
+            <label>Lien Google Maps</label>
+            <input type="text" id="cfgMapsUrl" placeholder="https://maps.google.com/?q=..." />
+          </div>
+          <div class="form-group">
+            <label>Nombre de tampons pour récompense</label>
+            <input type="number" id="cfgLoyaltyStamps" min="2" max="20" value="8" />
+          </div>
+          <div class="form-group" style="grid-column:span 2;">
+            <label>Récompense fidélité offerte</label>
+            <input type="text" id="cfgLoyaltyReward" placeholder="1 boisson offerte au choix (café, soft ou demi)" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="saveSettings()">💾 Enregistrer les paramètres</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL CLIENT -->
+  <div class="modal-backdrop" id="clientModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="clientModalTitle">Nouveau client</h3>
+        <button class="btn btn-sm" onclick="closeModal('clientModal')">✕</button>
+      </div>
+      <input type="hidden" id="clientId" />
+      <div class="grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label>Prénom</label>
+          <input type="text" id="clientPrenom" placeholder="ex: Jean" />
+        </div>
+        <div class="form-group">
+          <label>Nom</label>
+          <input type="text" id="clientNom" placeholder="ex: Dupont" />
+        </div>
+      </div>
+      <div class="grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="clientEmail" placeholder="client@exemple.fr" />
+        </div>
+        <div class="form-group">
+          <label>Téléphone</label>
+          <input type="tel" id="clientPhone" placeholder="06 12 34 56 78" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes / Préférences</label>
+        <textarea id="clientNotes" rows="2" placeholder="ex: Habitué PMU, aime les soirées karaoké..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-row">
+          <input type="checkbox" id="clientOptIn" checked />
+          <span>Le client accepte de recevoir les invitations et sondages</span>
+        </label>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="closeModal('clientModal')">Annuler</button>
+        <button class="btn btn-primary" onclick="saveClient()">💾 Enregistrer le client</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EVENEMENT / SONDAGE -->
+  <div class="modal-backdrop" id="eventModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="eventModalTitle">Nouvel événement</h3>
+        <button class="btn btn-sm" onclick="closeModal('eventModal')">✕</button>
+      </div>
+      <input type="hidden" id="eventId" />
+      <div class="form-group">
+        <label>Type</label>
+        <select id="eventType" onchange="onEventTypeChange()">
+          <option value="Invitation">🎉 Invitation à un événement</option>
+          <option value="Sondage">📊 Sondage d'intéressement (futures activités)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Titre *</label>
+        <input type="text" id="eventTitle" placeholder="ex: Soirée Karaoké de Printemps" />
+      </div>
+      <div class="grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label>Catégorie (Agenda client)</label>
+          <select id="eventCategory">
+            <option value="Soirée">Soirée</option>
+            <option value="Soirée à thème">Soirée à thème</option>
+            <option value="Concert / Animation">Concert / Animation</option>
+            <option value="Événement spécial">Événement spécial</option>
+            <option value="Dernière minute">Dernière minute</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Statut</label>
+          <select id="eventStatus">
+            <option value="Actif">Actif (ouvert aux réponses)</option>
+            <option value="Terminé">Terminé</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label>Date & Heure (optionnel pour un sondage)</label>
+          <input type="text" id="eventDate" placeholder="ex: Samedi 20 Décembre à 19h30" />
+        </div>
+        <div class="form-group">
+          <label>Tarif billet (€, 0 = Gratuit)</label>
+          <input type="number" id="eventPrice" min="0" step="0.5" value="0" />
+        </div>
+      </div>
+      <div class="grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label>Places max (0 = Illimité)</label>
+          <input type="number" id="eventCapacity" min="0" value="0" />
+        </div>
+        <div class="form-group" style="display:flex; align-items:flex-end;">
+          <label class="checkbox-row">
+            <input type="checkbox" id="eventAllowTable" checked />
+            <span>Autoriser réservation de table</span>
+          </label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Lieu</label>
+        <input type="text" id="eventLocation" value="BAR'RACUDA - 678, rue Hubert Gallez, 59111 Bouchain" />
+      </div>
+      <div class="form-group">
+        <label>Affiche de l'événement (image optionnelle)</label>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <input type="file" id="eventPosterFile" accept="image/*" onchange="onEventPosterFileChange(this)" style="flex:1;" />
+          <button type="button" class="btn btn-sm" onclick="clearEventPoster()">🗑️ Retirer</button>
+        </div>
+        <input type="hidden" id="eventPosterData" />
+        <img id="eventPosterPreview" src="" alt="Aperçu affiche" style="display:none; max-width:100%; max-height:180px; border-radius:10px; margin-top:8px; border:1px solid var(--border); object-fit:cover;" />
+      </div>
+      <div class="form-group">
+        <label>Description / Message aux clients</label>
+        <textarea id="eventDescription" rows="3" placeholder="Décrivez l'événement ou la question du sondage..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Choix de réponses possibles (séparés par des virgules)</label>
+        <input type="text" id="eventOptions" placeholder="Oui, je participe !, Peut-être, Non disponible" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="closeModal('eventModal')">Annuler</button>
+        <button class="btn btn-primary" onclick="saveEvent()">💾 Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PARTAGE / QR CODE -->
+  <div class="modal-backdrop" id="shareModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="shareModalTitle">Partager</h3>
+        <button class="btn btn-sm" onclick="closeModal('shareModal')">✕</button>
+      </div>
+      <div id="shareModalBody" style="text-align:center;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <footer style="text-align:center; padding:18px 16px 28px; color:var(--muted); font-size:13px;">
+    Application produite par <a href="https://www.dunkirkinformatique.fr/" target="_blank" rel="noopener" style="color:var(--gold-light); font-weight:700; text-decoration:none;">Dunkirk Informatique</a>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

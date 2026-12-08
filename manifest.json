@@ -1,0 +1,26 @@
+{
+  "name": "BAR'RACUDA — Café PMU",
+  "short_name": "BAR'RACUDA",
+  "description": "Application officielle du Café PMU Bar'Racuda à Bouchain : événements, carte de fidélité, billetterie, sondages et actualités.",
+  "start_url": "/client",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1a1f",
+  "theme_color": "#128a94",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/assets/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

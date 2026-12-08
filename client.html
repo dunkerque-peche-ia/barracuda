@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#128a94" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BAR'RACUDA" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/assets/logo.jpg" />
+  <title>BAR'RACUDA — Application Client</title>
+  <link rel="stylesheet" href="/client.css" />
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app-shell">
+    <header class="hero-header">
+      <div class="hero-top">
+        <div class="hero-brand">
+          <img src="/assets/logo.jpg" alt="Logo BAR'RACUDA" class="hero-logo" />
+          <div>
+            <h1 class="hero-title" id="barName">BAR'RACUDA</h1>
+            <p class="hero-sub" id="barSubtitle">Café PMU • 59111 Bouchain</p>
+          </div>
+        </div>
+        <button class="notif-bell" id="btnNotifModal" title="Notifications">
+          🔔
+          <span class="notif-dot" id="notifDot"></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div id="installBanner" class="install-banner" style="display:none;">
+        <div>
+          <strong>📲 Installer l'app BAR'RACUDA</strong><br />
+          <span style="color:var(--muted); font-size:12px;">Accès rapide sur votre écran d'accueil</span>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btnInstallApp">Installer</button>
+      </div>
+
+      <!-- ACCUEIL -->
+      <section id="view-home" class="view active">
+        <div id="welcomeCard" class="card card-wood" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <div>
+              <div style="font-size:13px; color:var(--gold-light);">Espace membre</div>
+              <h2 style="margin:2px 0 4px;" id="welcomeName">Bonjour !</h2>
+              <div style="font-size:13px; color:var(--cream);" id="welcomeStamps">0 tampon(s) fidélité</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="switchView('loyalty')">Ma Carte</button>
+          </div>
+        </div>
+
+        <div id="guestCard" class="card card-wood">
+          <h3 style="margin-bottom:6px;">🐟 Rejoignez la communauté BAR'RACUDA !</h3>
+          <p style="margin:0 0 12px; font-size:13px; color:var(--cream);">
+            Inscrivez-vous en 30 secondes pour profiter de la carte de fidélité, réserver vos billets et recevoir nos alertes soirées.
+          </p>
+          <button class="btn btn-primary btn-block" onclick="openAuthModal()">Créer mon compte / Me connecter</button>
+        </div>
+
+        <div class="quick-grid">
+          <a id="btnGoogleReview" href="#" target="_blank" rel="noopener" class="quick-btn google">
+            <span class="icon">⭐</span>
+            <span>Donner mon avis Google</span>
+          </a>
+          <button class="quick-btn" onclick="switchView('events')">
+            <span class="icon">🎟️</span>
+            <span>Soirées & Billets</span>
+          </button>
+          <a id="btnCallBar" href="tel:0649564084" class="quick-btn">
+            <span class="icon">📞</span>
+            <span>Appeler le bar</span>
+          </a>
+          <a id="btnMapsBar" href="#" target="_blank" rel="noopener" class="quick-btn">
+            <span class="icon">📍</span>
+            <span>Nous trouver</span>
+          </a>
+        </div>
+
+        <div class="section-title">
+          <span>🔥 Offres & Actualités</span>
+        </div>
+        <div id="offersList"></div>
+
+        <div class="section-title">
+          <span>🎉 Prochain événement</span>
+          <a href="#" onclick="switchView('events'); return false;" style="font-size:13px; color:var(--lagoon);">Tout voir</a>
+        </div>
+        <div id="homeNextEvent"></div>
+      </section>
+
+      <!-- AGENDA & BILLETTERIE -->
+      <section id="view-events" class="view">
+        <div class="section-title" style="margin-top:0;">
+          <span>📅 Agenda des événements</span>
+        </div>
+        <div class="chips" id="eventFilterChips">
+          <button class="chip active" data-cat="all">Tous</button>
+          <button class="chip" data-cat="Soirée">Soirées</button>
+          <button class="chip" data-cat="Soirée à thème">À thème</button>
+          <button class="chip" data-cat="Concert / Animation">Concerts</button>
+          <button class="chip" data-cat="Événement spécial">Spéciaux</button>
+          <button class="chip" data-cat="Dernière minute">Dernière minute</button>
+        </div>
+        <div id="eventsList"></div>
+
+        <div class="section-title">
+          <span>🎟️ Mes Billets Électroniques</span>
+        </div>
+        <div id="myTicketsList"></div>
+      </section>
+
+      <!-- CARTE DE FIDÉLITÉ -->
+      <section id="view-loyalty" class="view">
+        <div id="loyaltyNotConnected" class="card" style="text-align:center;">
+          <h3>🎁 Carte de Fidélité Numérique</h3>
+          <p style="font-size:14px; color:var(--muted);">
+            Connectez-vous ou créez votre compte pour débloquer votre carte de fidélité et cumuler des tampons à chaque visite.
+          </p>
+          <button class="btn btn-primary btn-block" onclick="openAuthModal()">Accéder à ma carte</button>
+        </div>
+
+        <div id="loyaltyCardBox" style="display:none;">
+          <div class="card card-wood" style="text-align:center;">
+            <div class="badge badge-gold" style="margin-bottom:6px;">CARTE MEMBRE BAR'RACUDA</div>
+            <h2 id="loyaltyOwnerName" style="margin:4px 0;">Client</h2>
+            <p id="loyaltyRewardDesc" style="font-size:13px; color:var(--cream); margin:4px 0 10px;"></p>
+            <div class="stamps-grid" id="stampsGrid"></div>
+            <div id="loyaltyProgressText" style="font-size:14px; font-weight:700; color:var(--gold-light);"></div>
+            <div style="margin-top:14px;">
+              <div class="qr-box">
+                <img id="loyaltyQrImg" src="" alt="QR Code Fidélité" />
+              </div>
+              <div style="font-size:12px; color:var(--cream);">
+                Présentez ce QR Code au comptoir pour cumuler un tampon
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:15px;">📜 Historique fidélité</h3>
+            <div id="loyaltyHistory" style="font-size:13px; color:var(--muted);"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SONDAGES, IDÉES & GALERIE -->
+      <section id="view-polls" class="view">
+        <div class="section-title" style="margin-top:0;">
+          <span>📊 Sondages & Participation</span>
+        </div>
+        <div id="pollsList"></div>
+
+        <div class="card">
+          <h3>💡 Proposer une idée d'événement</h3>
+          <p style="font-size:13px; color:var(--muted); margin-top:0;">
+            Une idée de soirée, de thème, de concert ou de tournoi ? Dites-le nous !
+          </p>
+          <form id="ideaForm">
+            <div class="field">
+              <label>Votre idée *</label>
+              <input type="text" id="ideaTitle" placeholder="Ex : Soirée Karaoké années 90" required />
+            </div>
+            <div class="field">
+              <label>Détails (musique, ambiance, jour préféré...)</label>
+              <textarea id="ideaDesc" rows="2" placeholder="Précisez votre envie..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-lagoon btn-block">Envoyer mon idée</button>
+          </form>
+        </div>
+
+        <div class="section-title">
+          <span>📸 Galerie photos des soirées</span>
+        </div>
+        <div id="galleryGrid" class="gallery-grid"></div>
+      </section>
+
+      <!-- MON PROFIL -->
+      <section id="view-profile" class="view">
+        <div class="card">
+          <h2>👤 Mon Espace Personnel</h2>
+          <form id="profileForm">
+            <div class="field">
+              <label>Nom *</label>
+              <input type="text" id="profNom" required placeholder="Votre nom" />
+            </div>
+            <div class="field">
+              <label>Prénom *</label>
+              <input type="text" id="profPrenom" required placeholder="Votre prénom" />
+            </div>
+            <div class="field">
+              <label>Téléphone *</label>
+              <input type="tel" id="profPhone" required placeholder="06 ..." />
+            </div>
+            <div class="field">
+              <label>Adresse e-mail *</label>
+              <input type="email" id="profEmail" required placeholder="exemple@mail.fr" />
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:14px;">
+              <input type="checkbox" id="profOptIn" checked />
+              J'accepte de recevoir les invitations et alertes soirées (SMS / E-mail / Notifications)
+            </label>
+            <button type="submit" class="btn btn-primary btn-block" id="btnSaveProfile">Enregistrer / Me connecter</button>
+          </form>
+          <button class="btn btn-outline btn-block" id="btnLogout" style="margin-top:10px; display:none;">
+            Changer de compte
+          </button>
+        </div>
+
+        <div class="card">
+          <h3>🔔 Notifications sur ce téléphone</h3>
+          <p style="font-size:13px; color:var(--muted); margin-top:0;">
+            Recevez les alertes de soirées organisées au dernier moment et les offres exclusives.
+          </p>
+          <button class="btn btn-lagoon btn-block" id="btnEnablePush">Activer les notifications</button>
+        </div>
+
+        <div class="card" style="text-align:center; font-size:13px; color:var(--muted);">
+          <strong style="color:var(--cream);">Café PMU – BAR'RACUDA</strong><br />
+          <span id="footerAddress">678, rue Hubert Gallez - 59111 BOUCHAIN</span><br />
+          <span id="footerPhone">06 49 56 40 84</span>
+          <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;" />
+          <span style="font-size:12px;">Application produite par <a href="https://www.dunkirkinformatique.fr/" target="_blank" rel="noopener" style="color:var(--gold-light); font-weight:700; text-decoration:none;">Dunkirk Informatique</a></span>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-view="home"><span class="ico">🏠</span>Accueil</button>
+      <button class="nav-item" data-view="events"><span class="ico">📅</span>Agenda</button>
+      <button class="nav-item" data-view="loyalty"><span class="ico">🎁</span>Fidélité</button>
+      <button class="nav-item" data-view="polls"><span class="ico">📊</span>Sondages</button>
+      <button class="nav-item" data-view="profile"><span class="ico">👤</span>Profil</button>
+    </nav>
+  </div>
+
+  <!-- MODAL SHEET -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="modalTitle" style="margin:0; color:var(--cream);">Information</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">Fermer</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="/client.js"></script>
+</body>
+</html>
