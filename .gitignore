@@ -1,0 +1,7 @@
+node_modules/
+.vercel
+.env
+data/config.json
+data/local-db.json
+data/features-db.json
+*.log

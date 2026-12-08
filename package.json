@@ -1,0 +1,14 @@
+{
+  "name": "barracuda-app",
+  "version": "1.0.0",
+  "description": "Application de gestion clients, invitations et sondages pour le Bar-PMU BAR'RACUDA (59111 Bouchain) avec sauvegarde Baserow.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "nodemailer": "^6.9.16",
+    "qrcode": "^1.5.4"
+  }
+}
