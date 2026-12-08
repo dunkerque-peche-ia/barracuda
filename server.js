@@ -896,6 +896,11 @@ app.get('/inscription', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'register.html'));
 });
 
+app.use((err, req, res, next) => {
+  console.error('Unhandled error:', err);
+  res.status(500).json({ error: err?.message || 'Erreur interne du serveur' });
+});
+
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`\n==================================================`);
