@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAR'RACUDA — Inscription Client</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .public-wrap {
+      max-width: 520px;
+      margin: 28px auto;
+      padding: 0 16px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">B</div>
+      <div>
+        <h1>BAR'RACUDA <span style="font-weight:400; font-size:15px; color:#cbd5e1;">• Bar - PMU</span></h1>
+        <p>678, rue Hubert Gallez - 59111 BOUCHAIN</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="public-wrap">
+    <div class="card" id="regCard">
+      <h2 style="margin-top:0; color:var(--gold-light);">Restons en contact !</h2>
+      <p style="color:var(--muted); font-size:14px;">
+        Laissez vos coordonnées pour recevoir nos invitations aux soirées, animations PMU et sondages du BAR'RACUDA.
+      </p>
+
+      <div class="grid-2" style="gap:10px;">
+        <div class="form-group">
+          <label>Prénom *</label>
+          <input type="text" id="cPrenom" placeholder="Jean" />
+        </div>
+        <div class="form-group">
+          <label>Nom *</label>
+          <input type="text" id="cNom" placeholder="Dupont" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="cEmail" placeholder="jean.dupont@exemple.fr" />
+      </div>
+      <div class="form-group">
+        <label>Téléphone</label>
+        <input type="tel" id="cPhone" placeholder="06 12 34 56 78" />
+      </div>
+      <div class="form-group">
+        <label>Vos centres d'intérêt (optionnel)</label>
+        <input type="text" id="cNotes" placeholder="ex: Karaoké, Belote, Matchs, PMU..." />
+      </div>
+      <div class="form-group">
+        <label class="checkbox-row">
+          <input type="checkbox" id="cOptIn" checked />
+          <span>J'accepte de recevoir les invitations et sondages du BAR'RACUDA</span>
+        </label>
+      </div>
+      <button class="btn btn-primary" style="width:100%; padding:14px; font-size:16px;" onclick="registerClient()">
+        ✅ M'inscrire
+      </button>
+    </div>
+  </main>
+
+  <script>
+    async function registerClient() {
+      const payload = {
+        Prénom: document.getElementById('cPrenom').value,
+        Nom: document.getElementById('cNom').value,
+        Email: document.getElementById('cEmail').value,
+        Téléphone: document.getElementById('cPhone').value,
+        Notes: document.getElementById('cNotes').value,
+        'Opt-in': document.getElementById('cOptIn').checked
+      };
+
+      const res = await fetch('/api/clients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Erreur lors de l'inscription.");
+        return;
+      }
+
+      document.getElementById('regCard').innerHTML = `
+        <div style="text-align:center; padding:24px 10px;">
+          <div style="font-size:48px;">🎉</div>
+          <h2 style="color:var(--gold-light);">Inscription enregistrée !</h2>
+          <p style="color:var(--muted);">Merci ! Vous recevrez bientôt nos prochaines invitations et sondages.</p>
+        </div>
+      `;
+    }
+  </script>
+  <footer style="text-align:center; padding:16px; color:var(--muted); font-size:12px;">
+    Application produite par <a href="https://www.dunkirkinformatique.fr/" target="_blank" rel="noopener" style="color:var(--gold-light); font-weight:700; text-decoration:none;">Dunkirk Informatique</a>
+  </footer>
+</body>
+</html>
