@@ -37,8 +37,11 @@ async function baserowFetch(cfg, endpoint, options = {}) {
   }
 
   if (!res.ok) {
-    const detail =
-      data?.error || data?.detail || data?.non_field_errors?.[0] || text || res.statusText;
+    const detailObj =
+      data?.detail && typeof data.detail === 'object' ? JSON.stringify(data.detail) : data?.detail;
+    const detail = [data?.error, detailObj, data?.non_field_errors?.[0]]
+      .filter(Boolean)
+      .join(' - ') || text || res.statusText;
     const err = new Error(`Baserow (${res.status}): ${detail}`);
     err.status = res.status;
     err.data = data;
