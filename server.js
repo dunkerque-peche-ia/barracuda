@@ -234,11 +234,11 @@ app.post('/api/events', async (req, res) => {
     }
     const cfg = getConfig();
     const payload = {
-      Titre: String(b.Titre).trim(),
+      Titre: String(b.Titre).replace(/[\r\n]+/g, ' ').trim(),
       Type: b.Type === 'Sondage' ? 'Sondage' : 'Invitation',
       Description: String(b.Description || '').trim(),
-      'Date événement': String(b['Date événement'] || '').trim(),
-      Lieu: String(b.Lieu || `${cfg.barInfo.name} - ${cfg.barInfo.address}`).trim(),
+      'Date événement': String(b['Date événement'] || '').replace(/[\r\n]+/g, ' ').trim(),
+      Lieu: String(b.Lieu || `${cfg.barInfo.name} - ${cfg.barInfo.address}`).replace(/[\r\n]+/g, ' ').trim(),
       'Options sondage': String(
         b['Options sondage'] ||
           (b.Type === 'Sondage'
@@ -268,9 +268,18 @@ app.post('/api/events', async (req, res) => {
 
 app.patch('/api/events/:id', async (req, res) => {
   try {
-    const body = { ...(req.body || {}) };
-    const meta = body.meta;
-    delete body.meta;
+    const raw = req.body || {};
+    const meta = raw.meta;
+    const allowed = ['Titre', 'Type', 'Description', 'Date événement', 'Lieu', 'Options sondage', 'Statut'];
+    const body = {};
+    for (const k of allowed) {
+      if (raw[k] !== undefined) {
+        body[k] =
+          k === 'Titre' || k === 'Date événement' || k === 'Lieu'
+            ? String(raw[k]).replace(/[\r\n]+/g, ' ').trim()
+            : String(raw[k]);
+      }
+    }
     let updated = { id: req.params.id };
     if (Object.keys(body).length > 0) {
       updated = await updateItem('events', req.params.id, body);
