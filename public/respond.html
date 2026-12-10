@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAR'RACUDA — Répondre</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .public-wrap {
+      max-width: 560px;
+      margin: 28px auto;
+      padding: 0 16px;
+    }
+    .choice-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .choice-btn.selected {
+      border-color: var(--gold);
+      background: rgba(212, 164, 65, 0.16);
+      color: var(--gold-light);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">B</div>
+      <div>
+        <h1>BAR'RACUDA <span style="font-weight:400; font-size:15px; color:#cbd5e1;">• Bar - PMU</span></h1>
+        <p>678, rue Hubert Gallez - 59111 BOUCHAIN</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="public-wrap">
+    <div class="card" id="eventCard">
+      <div id="loadingMsg">Chargement...</div>
+    </div>
+  </main>
+
+  <script>
+    const eventId = decodeURIComponent(window.location.pathname.split('/').pop());
+    let currentEvent = null;
+    let selectedChoice = '';
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function load() {
+      const card = document.getElementById('eventCard');
+      try {
+        const res = await fetch(`/api/events/${encodeURIComponent(eventId)}/public`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Introuvable');
+
+        currentEvent = data.event;
+        const options = String(currentEvent['Options sondage'] || 'Oui, Peut-être, Non')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        card.innerHTML = `
+          <span class="badge ${currentEvent.Type === 'Sondage' ? 'badge-sondage' : 'badge-invitation'}">
+            ${currentEvent.Type === 'Sondage' ? '📊 Sondage' : '🎉 Invitation'}
+          </span>
+          <h2 style="color:var(--gold-light); margin:10px 0 6px;">${esc(currentEvent.Titre)}</h2>
+          ${currentEvent['Date événement'] ? `<p style="margin:4px 0; color:var(--muted);">📅 ${esc(currentEvent['Date événement'])}</p>` : ''}
+          ${currentEvent.Lieu ? `<p style="margin:4px 0; color:var(--muted);">📍 ${esc(currentEvent.Lieu)}</p>` : ''}
+          ${currentEvent.Description ? `<p style="margin:14px 0; white-space:pre-line;">${esc(currentEvent.Description)}</p>` : ''}
+
+          <div style="margin:20px 0 14px; font-weight:700; color:var(--gold-light);">Votre choix :</div>
+          <div id="choicesList">
+            ${options
+              .map(
+                (opt) =>
+                  `<button type="button" class="choice-btn" onclick="selectChoice(this, '${esc(opt)}')">${esc(opt)}</button>`
+              )
+              .join('')}
+          </div>
+
+          <div class="form-group" style="margin-top:16px;">
+            <label>Votre Prénom & Nom</label>
+            <input type="text" id="respName" placeholder="ex: Jean Dupont" />
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="form-group">
+              <label>Email (optionnel)</label>
+              <input type="email" id="respEmail" placeholder="email@exemple.fr" />
+            </div>
+            <div class="form-group">
+              <label>Téléphone (optionnel)</label>
+              <input type="tel" id="respPhone" placeholder="06 12 34 56 78" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Un commentaire ou une suggestion ?</label>
+            <textarea id="respComment" rows="2" placeholder="Votre message pour l'équipe du BAR'RACUDA..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="checkbox-row">
+              <input type="checkbox" id="respSaveClient" checked />
+              <span>Recevoir les prochaines invitations du BAR'RACUDA</span>
+            </label>
+          </div>
+          <button class="btn btn-primary" style="width:100%; padding:14px; font-size:16px;" onclick="submitResponse()">
+            ✅ Envoyer ma réponse
+          </button>
+        `;
+      } catch (err) {
+        card.innerHTML = `<div class="alert alert-warning">❌ ${esc(err.message)}</div>`;
+      }
+    }
+
+    function selectChoice(btn, val) {
+      selectedChoice = val;
+      document.querySelectorAll('.choice-btn').forEach((b) => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    }
+
+    async function submitResponse() {
+      if (!selectedChoice) {
+        alert('Veuillez sélectionner une réponse ci-dessus.');
+        return;
+      }
+      const payload = {
+        'Événement ID': currentEvent.id,
+        'Titre événement': currentEvent.Titre,
+        'Nom client': document.getElementById('respName').value || 'Client anonyme',
+        Email: document.getElementById('respEmail').value,
+        Téléphone: document.getElementById('respPhone').value,
+        Réponse: selectedChoice,
+        Commentaire: document.getElementById('respComment').value,
+        saveClient: document.getElementById('respSaveClient').checked
+      };
+
+      const res = await fetch('/api/responses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Erreur lors de l'envoi.");
+        return;
+      }
+
+      document.getElementById('eventCard').innerHTML = `
+        <div style="text-align:center; padding:24px 10px;">
+          <div style="font-size:48px;">🍻</div>
+          <h2 style="color:var(--gold-light);">Merci pour votre réponse !</h2>
+          <p style="color:var(--muted);">Votre participation a bien été enregistrée. À très vite au BAR'RACUDA à Bouchain !</p>
+        </div>
+      `;
+    }
+
+    load();
+  </script>
+  <footer style="text-align:center; padding:16px; color:var(--muted); font-size:12px;">
+    Application produite par <a href="https://www.dunkirkinformatique.fr/" target="_blank" rel="noopener" style="color:var(--gold-light); font-weight:700; text-decoration:none;">Dunkirk Informatique</a>
+  </footer>
+</body>
+</html>
